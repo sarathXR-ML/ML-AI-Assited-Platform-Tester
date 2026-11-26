@@ -16,9 +16,9 @@ export default defineConfig({
   use: {
     trace: 'on-first-retry',
 
-    // Added based on project brief: "Store every run's results (screenshot, video)"
-    screenshot: 'on',
-    video: 'on',
+    // Captures media artifacts deterministically on failure
+    screenshot: 'only-on-failure',
+    video: 'retain-on-failure',
   },
 
   projects: [

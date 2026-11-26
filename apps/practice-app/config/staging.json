@@ -1,5 +1,8 @@
 {
     "baseUrl": "https://www.saucedemo.com",
+    "browsers": [
+        "chromium"
+    ],
     "credentials": {
         "testUser": {
             "username": "standard_user",

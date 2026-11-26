@@ -2,16 +2,22 @@ import Anthropic from '@anthropic-ai/sdk';
 import * as fs from 'fs';
 import * as path from 'path';
 import * as dotenv from 'dotenv';
+import { recordTokenUsage } from '../core/db/init';
 
 // Ensure .env file from workspace root is loaded
 dotenv.config({ path: path.resolve(__dirname, '../.env') });
 
 /**
- * Scrubs potential passwords and secrets from plain-text flow descriptions
+ * Scrubs passwords, API keys, tokens, and secrets from input strings
  * before transmitting them to external AI APIs.
  */
 export function scrubSensitiveData(text: string): string {
     return text
+        // Anthropic, OpenAI, or generic API keys
+        .replace(/sk-ant-[a-zA-Z0-9_\-]+/gi, '[REDACTED_API_KEY]')
+        .replace(/sk-[a-zA-Z0-9]{20,}/gi, '[REDACTED_API_KEY]')
+        .replace(/(?:api[_-]?key|secret|token)\s*[:=]\s*['"]?[a-zA-Z0-9_\-]{8,}['"]?/gi, 'api_key: [REDACTED_TOKEN]')
+        .replace(/Bearer\s+[a-zA-Z0-9_\-\.]+/gi, 'Bearer [REDACTED_TOKEN]')
         // Specific known test passwords
         .replace(/\bsecret_sauce\b/gi, '[REDACTED_PASSWORD]')
         // Key-value password patterns (e.g., password=foo, password: "bar")
@@ -84,6 +90,17 @@ export async function generateTestDraft(
             },
         ],
     });
+
+    // Log token usage to results.db (Governance Requirement)
+    if (response.usage) {
+        recordTokenUsage({
+            feature: 'generator',
+            model,
+            input_tokens: response.usage.input_tokens,
+            output_tokens: response.usage.output_tokens,
+        });
+        console.log(`📊 Logged Claude token usage (generator): ${response.usage.input_tokens} input, ${response.usage.output_tokens} output`);
+    }
 
     const firstContent = response.content[0];
     if (!firstContent || firstContent.type !== 'text') {

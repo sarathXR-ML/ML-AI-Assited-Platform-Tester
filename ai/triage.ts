@@ -1,7 +1,8 @@
 import Anthropic from '@anthropic-ai/sdk';
 import * as dotenv from 'dotenv';
 import * as path from 'path';
-import { initDb, TestRunRecord } from '../core/db/init';
+import * as fs from 'fs';
+import { initDb, recordTokenUsage, TestRunRecord } from '../core/db/init';
 import { scrubSensitiveData } from './generator';
 
 // Ensure .env file from workspace root is loaded
@@ -39,29 +40,19 @@ export async function triageErrorWithClaude(
         throw new Error('Missing CLAUDE_API_KEY in .env file.');
     }
 
+    // 1. Load system prompt from version-controlled file (ai/prompts/failure-triage.txt)
+    const promptPath = path.resolve(__dirname, 'prompts/failure-triage.txt');
+    if (!fs.existsSync(promptPath)) {
+        throw new Error(`Failure triage prompt file not found at: ${promptPath}`);
+    }
+    const systemPrompt = fs.readFileSync(promptPath, 'utf-8');
+
     const anthropic = new Anthropic({ apiKey });
     const model = process.env.ANTHROPIC_MODEL || 'claude-sonnet-4-6';
 
-    // Scrub sensitive data prior to transmitting to external API
+    // 2. Scrub sensitive data prior to transmitting to external API (Security Requirement)
     const sanitizedError = scrubSensitiveData(errorMessage);
-
-    const systemPrompt = `You are an expert test automation triage engineer for Playwright test suites.
-Analyze test failure error messages and classify the root cause.
-Strict Rules:
-1. Categorize the failure as strictly either:
-   - "real bug" (e.g. application error 500, broken backend response, unexpected visual/functional defect)
-   - "test problem" (e.g. broken locator, changed selector, timeout waiting for element, flakiness)
-2. Generate a concise summary (1-2 sentences) explaining the cause and classification.
-3. If the error is a broken or mismatched locator/selector, provide a concrete selector-healing suggestion.
-   CRITICAL GOVERNANCE RULE: The system must NEVER auto-commit fixes. All healing suggestions are strictly for human review and approval. Format your suggestion with a clear "[FOR HUMAN APPROVAL ONLY]" disclaimer.
-4. Output strictly valid JSON without any markdown formatting or commentary.
-
-JSON schema:
-{
-  "category": "real bug" | "test problem",
-  "ai_summary": "string",
-  "healing_suggestion": "string" | null
-}`;
+    console.log(`🔒 Security Check: Error message sanitized before Claude triage API call.`);
 
     const userPrompt = `Target Application: ${appName}
 Test Name: ${testName}
@@ -77,6 +68,17 @@ Perform triage and provide your analysis in the required JSON format.`;
         system: systemPrompt,
         messages: [{ role: 'user', content: userPrompt }],
     });
+
+    // 3. Log token usage to results.db (Governance Requirement)
+    if (response.usage) {
+        recordTokenUsage({
+            feature: 'triage',
+            model,
+            input_tokens: response.usage.input_tokens,
+            output_tokens: response.usage.output_tokens,
+        });
+        console.log(`📊 Logged Claude token usage (triage): ${response.usage.input_tokens} input, ${response.usage.output_tokens} output`);
+    }
 
     const firstContent = response.content[0];
     if (!firstContent || firstContent.type !== 'text') {

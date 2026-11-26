@@ -5,12 +5,19 @@
   "main": "index.js",
   "scripts": {
     "test": "playwright test",
+    "test:all": "playwright test apps",
+    "test:practice": "playwright test apps/practice-app",
+    "test:addie": "playwright test apps/addie-arcade --pass-with-no-tests",
+    "test:prism": "playwright test apps/prism --pass-with-no-tests",
+    "test:app": "playwright test apps/${APP:-practice-app} --pass-with-no-tests",
     "dashboard": "node dashboard/server.js",
     "dashboard:build": "npm run --prefix dashboard/client build",
     "triage": "ts-node ai/triage.ts",
     "nightly": "ts-node scripts/nightly-schedule.ts",
     "demo:week1": "ts-node scripts/generate-demo.ts",
-    "demo:week2": "ts-node scripts/demo-week2.ts"
+    "demo:week2": "ts-node scripts/demo-week2.ts",
+    "load:addie": "ts-node core/load-testing/run-k6.ts --app addie-arcade",
+    "load:verify": "ts-node core/load-testing/run-k6.ts --verify"
   },
   "repository": {
     "type": "git",

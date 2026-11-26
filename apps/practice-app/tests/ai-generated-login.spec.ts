@@ -20,7 +20,7 @@ class InventoryPage {
   constructor(private page: Page) {}
 
   get inventoryContainer() {
-    return this.page.getByTestId('inventory-container');
+    return this.page.locator("[data-test='inventory-container']");
   }
 
   async isInventoryContainerVisible(): Promise<boolean> {
