@@ -203,7 +203,9 @@ All test outcomes and media artifacts are automatically persisted to `results.db
 
 ---
 
-## 7. How to Add a New Test
+## 7. How to Add a New App or Test
+
+> 📖 **Comprehensive Onboarding Guide:** For a complete, step-by-step walkthrough on onboarding a brand-new application from scratch (including multi-portal routing, multi-role credential resolution, optional 2FA/OTP support, AI test generation, stability verification, and k6 load testing), see the **[New App Guide](docs/new-app-guide.md)**.
 
 To add a test for any application, follow Mediant Labs' Page Object Model (POM) pattern:
 

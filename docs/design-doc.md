@@ -170,3 +170,39 @@ During Week 3, the platform expands from functional and AI triage into high-conc
 1. **k6 Scenario Harness**: Integration of k6 scripts modeling virtual user ramping and steady-state load against ADDIE Arcade and Prism flows.
 2. **Threshold Audits**: Enforce SLA thresholds (e.g., p95 < 800ms, error rate < 1.0%).
 3. **Unified Results Dashboard**: Surface k6 metrics from `load_test_runs` alongside functional test results.
+
+---
+
+## 7. Core Gaps & Generic Architectural Decisions
+
+As Mediant Labs expands coverage to complex enterprise platforms (such as Prism with Staff and Candidate portals, or ADDIE with multi-tier roles), the generic `core/` framework was upgraded to address key enterprise testing gaps while strictly maintaining 100% decoupling (zero app names inside `core/`) and backward compatibility with single-user apps like `practice-app`.
+
+### 7.1 Multi-Portal Routing Support (`portals` & `getPortalUrl`)
+- **Gap Identified:** Enterprise web applications often host distinct functional portals (e.g., `staff`, `candidate`, `admin`) on distinct paths or subdomains rather than a single `loginPath`. Previously, tests had to manually assemble portal URLs or duplicate base URL logic.
+- **Architectural Solution:**
+  - `AppConfig` now supports an optional `portals?: Record<string, string>` map alongside `baseUrl` and `loginPath`.
+  - Added helper `getPortalUrl(config, portalKey)` in `core/config-loader.ts`. If `portalKey` matches an entry in `config.portals`, it returns the absolute or relative path; if omitted or not found, it falls back to `config.loginPath` or `config.baseUrl`.
+  - Page Objects and test specs never concatenate URLs or manage routing logic manually.
+
+### 7.2 Multi-Role Credential Resolution (`getUserCredentials`)
+- **Gap Identified:** Realistic enterprise tests require role switching (e.g., a Staff recruiter creates a requisition, then a Candidate logs in to apply). Storing single passwords under `<APP_NAME>_PASSWORD` precluded role-specific credentials and custom secret mapping.
+- **Architectural Solution:**
+  - Extended user profile configuration in `apps/<app>/config/<env>.json` to allow per-user `role`, `portal`, `passwordEnv`, and `otpEnv` keys.
+  - Added helper `getUserCredentials(config, userKey)` in `core/config-loader.ts` returning `{ username, password, otp?, role?, portal? }`.
+  - Password resolution dynamically checks `process.env[user.passwordEnv]` first; if not specified, it falls back to the existing `<NORMALIZED_APP_NAME>_PASSWORD` convention, guaranteeing 100% backward compatibility for existing single-user suites.
+  - OTP/TOTP resolution dynamically reads `process.env[user.otpEnv]` and retains the code strictly in memory.
+
+### 7.3 Optional 2FA/OTP Authentication Step in Core Login
+- **Gap Identified:** Staging environments for enterprise systems frequently enforce 2FA (email OTP or static TOTP code). Previously, `core/helpers/login.ts` only filled username and password before clicking submit.
+- **Architectural Solution:**
+  - Extended `core/helpers/login.ts` and `BasePage.login()` with generic optional parameters: `otpCode`, `otpSelector`, and `otpSubmitSelector`.
+  - Execution is conditional: if and only if `otpCode` and `otpSelector` are provided, the helper fills the OTP input and clicks the OTP submission button.
+  - Utilizes Playwright's native auto-waiting (`waitFor({ state: 'visible' })`) without hardcoded sleeps (`waitForTimeout` is forbidden).
+  - Standard single-factor login flows (such as `practice-app`) skip the OTP branch entirely with zero regression risk.
+
+### 7.4 Hardened Sensitive Data Scrubbing (`scrubSensitiveData`)
+- **Gap Identified:** Multi-role passwords, staging API keys, and OTP codes must never leak into stack traces, logs, or external AI prompts transmitted to Claude during test generation or failure triage.
+- **Architectural Solution:**
+  - `scrubSensitiveData()` in `ai/generator.ts` (shared by `ai/triage.ts`) dynamically inspects all keys in `process.env` matching `PASSWORD`, `OTP`, `TOTP`, `SECRET`, `TOKEN`, or `API_KEY`. Non-empty values (length >= 4) are automatically extracted and redacted to `[REDACTED_ENV_SECRET]`.
+  - Added regex patterns targeting inline OTP/TOTP tokens, bearer tokens, and generic password parameters.
+  - Provides a centralized zero-leak barrier across all LLM interactions and triage logs.

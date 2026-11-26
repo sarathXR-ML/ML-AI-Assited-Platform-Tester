@@ -1,5 +1,5 @@
 import { Page } from '@playwright/test';
-import { login, LoginCredentials, LoginSelectors } from './helpers/login';
+import { login, LoginCredentials, LoginSelectors, OtpOptions } from './helpers/login';
 import { waitForElement, waitForUrl, waitForNetworkIdle, WaitOptions } from './helpers/wait';
 import { captureScreenshot, ScreenshotOptions } from './helpers/screenshot';
 
@@ -34,7 +34,12 @@ export class BasePage {
         return await captureScreenshot(this.page, stepName, options);
     }
 
-    async login(url: string, credentials: LoginCredentials, selectors: LoginSelectors): Promise<void> {
-        await login(this.page, url, credentials, selectors);
+    async login(
+        url: string,
+        credentials: LoginCredentials,
+        selectors: LoginSelectors,
+        otpOptions?: OtpOptions
+    ): Promise<void> {
+        await login(this.page, url, credentials, selectors, otpOptions);
     }
 }

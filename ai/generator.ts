@@ -7,17 +7,45 @@ import { recordTokenUsage } from '../core/db/init';
 // Ensure .env file from workspace root is loaded
 dotenv.config({ path: path.resolve(__dirname, '../.env') });
 
+function escapeRegex(str: string): string {
+    return str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
 /**
- * Scrubs passwords, API keys, tokens, and secrets from input strings
+ * Scrubs passwords, API keys, tokens, OTP/TOTP codes, and secrets from input strings
  * before transmitting them to external AI APIs.
+ * Automatically inspects process.env for sensitive keys and redacts their values.
  */
 export function scrubSensitiveData(text: string): string {
-    return text
+    if (!text) return '';
+    let sanitized = text;
+
+    // 1. Automatically collect and redact values from process.env whose keys contain sensitive keywords
+    const sensitiveEnvKeys = Object.keys(process.env).filter((key) =>
+        /(?:PASSWORD|OTP|TOTP|SECRET|TOKEN|API_KEY)/i.test(key)
+    );
+
+    for (const key of sensitiveEnvKeys) {
+        const val = process.env[key];
+        // Avoid redacting empty or very short strings (< 4 characters) to prevent collateral matching
+        if (val && typeof val === 'string' && val.trim().length >= 4) {
+            const trimmed = val.trim();
+            const re = new RegExp(escapeRegex(trimmed), 'g');
+            const redactTag = /(?:OTP|TOTP)/i.test(key) ? '[REDACTED_OTP]' : '[REDACTED_PASSWORD]';
+            sanitized = sanitized.replace(re, redactTag);
+        }
+    }
+
+    // 2. Redact patterns: API keys, tokens, OTP codes, password fields
+    sanitized = sanitized
         // Anthropic, OpenAI, or generic API keys
         .replace(/sk-ant-[a-zA-Z0-9_\-]+/gi, '[REDACTED_API_KEY]')
         .replace(/sk-[a-zA-Z0-9]{20,}/gi, '[REDACTED_API_KEY]')
         .replace(/(?:api[_-]?key|secret|token)\s*[:=]\s*['"]?[a-zA-Z0-9_\-]{8,}['"]?/gi, 'api_key: [REDACTED_TOKEN]')
         .replace(/Bearer\s+[a-zA-Z0-9_\-\.]+/gi, 'Bearer [REDACTED_TOKEN]')
+        // OTP/TOTP patterns (e.g. "otp: 123456", "with OTP 654321", "totp=123456")
+        .replace(/(?:otp|totp|verification[_-]?code|2fa[_-]?code)\s*[:=]\s*['"]?[0-9a-zA-Z]{4,8}['"]?/gi, 'otp: [REDACTED_OTP]')
+        .replace(/(?:with\s+(?:the\s+)?(?:otp|totp|code)\s+)['"]?[0-9a-zA-Z]{4,8}['"]?/gi, 'with code [REDACTED_OTP]')
         // Specific known test passwords
         .replace(/\bsecret_sauce\b/gi, '[REDACTED_PASSWORD]')
         // Key-value password patterns (e.g., password=foo, password: "bar")
@@ -29,6 +57,8 @@ export function scrubSensitiveData(text: string): string {
             if (/^(then|verify|click|check|navigate)/i.test(token)) return match;
             return `${prefix}[REDACTED_PASSWORD]`;
         });
+
+    return sanitized;
 }
 
 /**

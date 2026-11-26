@@ -150,8 +150,24 @@ export async function executeLoadTest(options: K6RunOptions): Promise<void> {
     let script = options.scriptPath;
     if (!script) {
         const candidateAppScript = path.resolve(process.cwd(), `apps/${appName}/load-tests/${flowName}.js`);
-        const fallbackScript = path.resolve(process.cwd(), `apps/addie-arcade/load-tests/busiest-flow.js`);
-        script = fs.existsSync(candidateAppScript) ? candidateAppScript : fallbackScript;
+        if (fs.existsSync(candidateAppScript)) {
+            script = candidateAppScript;
+        } else {
+            // Locate any registered load-test script dynamically across apps/
+            const appsDir = path.resolve(process.cwd(), 'apps');
+            if (fs.existsSync(appsDir)) {
+                for (const sub of fs.readdirSync(appsDir)) {
+                    const candidate = path.join(appsDir, sub, 'load-tests', `${flowName}.js`);
+                    if (fs.existsSync(candidate)) {
+                        script = candidate;
+                        break;
+                    }
+                }
+            }
+            if (!script) {
+                script = candidateAppScript;
+            }
+        }
     }
 
     if (!fs.existsSync(script)) {
@@ -212,7 +228,7 @@ if (require.main === module) {
     const args = process.argv.slice(2);
     const isVerify = args.includes('--verify') || args.includes('verify');
 
-    let app = 'addie-arcade';
+    let app = process.env.APP || 'default-app';
     const appArgIndex = args.indexOf('--app');
     if (appArgIndex !== -1 && args[appArgIndex + 1]) {
         app = args[appArgIndex + 1];
