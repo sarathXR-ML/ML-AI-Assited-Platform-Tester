@@ -1,0 +1,11 @@
+{
+  "appUrl": "[INSERT_ADDIE_STAGING_URL_HERE]",
+  "browsers": [
+    "chromium"
+  ],
+  "users": {
+    "standardUser": {
+      "username": "[INSERT_ADDIE_USERNAME_HERE]"
+    }
+  }
+}
