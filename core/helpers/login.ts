@@ -9,7 +9,8 @@ export interface LoginCredentials {
 export interface LoginSelectors {
     usernameInput: string;
     passwordInput: string;
-    loginButton: string;
+    loginButton?: string;
+    submitButton?: string;
     otpSelector?: string;
     otpInput?: string;
     otpSubmitSelector?: string;
@@ -39,7 +40,8 @@ export async function login(
     await page.goto(url);
     await page.locator(selectors.usernameInput).fill(credentials.username);
     await page.locator(selectors.passwordInput).fill(credentials.password);
-    await page.locator(selectors.loginButton).click();
+    const loginBtnSelector = selectors.loginButton || selectors.submitButton || 'button[type="submit"]';
+    await page.locator(loginBtnSelector).click();
 
     // Optional multi-step authentication (2FA / OTP)
     const code = otpOptions?.otpCode || credentials.otp;

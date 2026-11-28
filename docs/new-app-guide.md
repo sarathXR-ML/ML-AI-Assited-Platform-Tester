@@ -230,8 +230,7 @@ export class PrismLoginPage extends BasePage {
     // Utilize generic core login helper with built-in auto-waiting
     await this.login(
       this.page.url(),
-      creds.username,
-      creds.password,
+      { username: creds.username, password: creds.password, otp: creds.otp },
       {
         usernameInput: sel.usernameInput,
         passwordInput: sel.passwordInput,

@@ -5,6 +5,8 @@
 **Authors:** Senior QA Platform Architect & Core Engineering Team  
 **Scope:** Multi-App Playwright Orchestration, AI Failure Triage & Selector Healing, Media Artifact Capture, Token Usage Governance, and Week 3 k6 Load Testing Readiness  
 
+> **Scope Update (2026-11-28):** ADDIE Arcade was formally descoped (went live with dedicated QA coverage). E2E test coverage, reload/new-session persistence checks, and the 50-VU k6 load test are now consolidated onto Prism staging (`https://prism.staging.mediantlabs.com`).
+
 ---
 
 ## 1. System Architecture Overview
@@ -206,3 +208,10 @@ As Mediant Labs expands coverage to complex enterprise platforms (such as Prism 
   - `scrubSensitiveData()` in `ai/generator.ts` (shared by `ai/triage.ts`) dynamically inspects all keys in `process.env` matching `PASSWORD`, `OTP`, `TOTP`, `SECRET`, `TOKEN`, or `API_KEY`. Non-empty values (length >= 4) are automatically extracted and redacted to `[REDACTED_ENV_SECRET]`.
   - Added regex patterns targeting inline OTP/TOTP tokens, bearer tokens, and generic password parameters.
   - Provides a centralized zero-leak barrier across all LLM interactions and triage logs.
+
+### 7.5 Core Login Button & Selector Compatibility (`loginButton` vs `submitButton`)
+- **Gap Identified:** During Prism onboarding, `staging.json` configured `submitButton` (matching modern form semantic conventions), while `core/helpers/login.ts` strictly required `loginButton`, and `docs/new-app-guide.md` contained a typo calling `this.login()` with separate credentials parameters rather than a single `LoginCredentials` object.
+- **Architectural Solution:**
+  - Updated `LoginSelectors` interface in `core/helpers/login.ts` to make `loginButton` optional and add `submitButton?: string`.
+  - Added generic fallback locator `selectors.loginButton || selectors.submitButton || 'button[type="submit"]'` in `login()`.
+  - Fixed `docs/new-app-guide.md` Page Object example to pass `{ username: creds.username, password: creds.password, otp: creds.otp }` directly into `this.login()`.

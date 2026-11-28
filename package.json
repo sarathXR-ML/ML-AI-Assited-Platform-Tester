@@ -8,7 +8,7 @@
     "test:all": "playwright test apps",
     "test:practice": "playwright test apps/practice-app",
     "test:addie": "playwright test apps/addie-arcade --pass-with-no-tests",
-    "test:prism": "playwright test apps/prism --pass-with-no-tests",
+    "test:prism": "playwright test apps/prism/tests --pass-with-no-tests",
     "test:app": "playwright test apps/${APP:-practice-app} --pass-with-no-tests",
     "dashboard": "node dashboard/server.js",
     "dashboard:build": "npm run --prefix dashboard/client build",

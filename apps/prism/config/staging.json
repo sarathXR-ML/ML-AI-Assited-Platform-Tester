@@ -1,11 +1,92 @@
 {
+  "appName": "prism",
+  "baseUrl": "https://prism.staging.mediantlabs.com",
   "appUrl": "https://prism.staging.mediantlabs.com/portal/login",
+  "loginPath": "/portal/login",
   "browsers": [
-    "chromium"
+    "chromium",
+    "firefox",
+    "webkit"
   ],
+  "portals": {
+    "staff": "/dashboard/login",
+    "candidate": "/portal/login"
+  },
+  "selectors": {
+    "cookieAccept": "button:has-text('Accept')",
+    "emailInput": "#email-address",
+    "passwordInput": "#password",
+    "submitButton": "button[type='submit']",
+    "totpInput": "input[autocomplete='one-time-code'], input[maxlength='6']",
+    "totpSubmitButton": "button[type='submit']",
+    "otpInput": "#verification-code, input[autocomplete='one-time-code']",
+    "otpSubmitButton": "button[type='submit']",
+    "trustDeviceCheckbox": "input[type='checkbox']",
+    "alertError": "[role='alert']"
+  },
   "users": {
-    "standardUser": {
-      "username": "qa-cand1@example.com"
+    "admin": {
+      "username": "qa-admin@example.com",
+      "role": "admin",
+      "portal": "staff",
+      "passwordEnv": "PRISM_STAFF_PASSWORD",
+      "otpEnv": "PRISM_STAFF_TOTP"
+    },
+    "lead": {
+      "username": "qa-lead@example.com",
+      "role": "lead",
+      "portal": "staff",
+      "passwordEnv": "PRISM_STAFF_PASSWORD",
+      "otpEnv": "PRISM_STAFF_TOTP"
+    },
+    "seniorAssessor": {
+      "username": "qa-senior_assessor@example.com",
+      "role": "seniorAssessor",
+      "portal": "staff",
+      "passwordEnv": "PRISM_STAFF_PASSWORD",
+      "otpEnv": "PRISM_STAFF_TOTP"
+    },
+    "assessor": {
+      "username": "qa-assessor@example.com",
+      "role": "assessor",
+      "portal": "staff",
+      "passwordEnv": "PRISM_STAFF_PASSWORD",
+      "otpEnv": "PRISM_STAFF_TOTP"
+    },
+    "itemBankManager": {
+      "username": "qa-item_bank_manager@example.com",
+      "role": "itemBankManager",
+      "portal": "staff",
+      "passwordEnv": "PRISM_STAFF_PASSWORD",
+      "otpEnv": "PRISM_STAFF_TOTP"
+    },
+    "candidate1": {
+      "username": "qa-cand1@example.com",
+      "role": "candidate",
+      "portal": "candidate",
+      "passwordEnv": "PRISM_CANDIDATE_PASSWORD",
+      "otpEnv": "PRISM_CANDIDATE_OTP"
+    },
+    "candidate2": {
+      "username": "qa-cand2@example.com",
+      "role": "candidate",
+      "portal": "candidate",
+      "passwordEnv": "PRISM_CANDIDATE_PASSWORD",
+      "otpEnv": "PRISM_CANDIDATE_OTP"
+    },
+    "candidate3": {
+      "username": "qa-cand3@example.com",
+      "role": "candidate",
+      "portal": "candidate",
+      "passwordEnv": "PRISM_CANDIDATE_PASSWORD",
+      "otpEnv": "PRISM_CANDIDATE_OTP"
+    },
+    "candidate4": {
+      "username": "qa-cand4@example.com",
+      "role": "candidate",
+      "portal": "candidate",
+      "passwordEnv": "PRISM_CANDIDATE_PASSWORD",
+      "otpEnv": "PRISM_CANDIDATE_OTP"
     }
   }
 }
