@@ -1,8 +1,11 @@
 import { execSync, spawn } from 'child_process';
 import * as fs from 'fs';
 import * as path from 'path';
+import * as dotenv from 'dotenv';
 import { recordLoadTestRun } from '../db/init';
 import { loadAppConfig } from '../config-loader';
+
+dotenv.config();
 
 export interface K6RunOptions {
     appName: string;
@@ -130,7 +133,7 @@ export async function executeLoadTest(options: K6RunOptions): Promise<void> {
     if (!targetUrl) {
         try {
             const config = loadAppConfig(appName, 'staging');
-            targetUrl = config.appUrl || config.baseUrl;
+            targetUrl = config.baseUrl || config.appUrl;
         } catch {
             targetUrl = 'http://localhost:4000/api/runs';
         }

@@ -57,6 +57,32 @@ export class NavigationPage extends BasePage {
   }
 
   /**
+   * Verifies Lead RBAC boundaries:
+   * Can access Candidates, Content Review, and JD Frameworks, but is blocked from Audit Log
+   */
+  async verifyLeadNavigation(): Promise<void> {
+    await this.verifyLinkVisible(/^Candidates$/i);
+    await this.verifyLinkVisible(/Content Review/i);
+    await this.verifyLinkVisible(/JD Frameworks/i);
+
+    // Blocked from Audit Log (compliance ledger restricted to Admin)
+    await this.verifyLinkNotVisible(/Audit Log/i);
+  }
+
+  /**
+   * Verifies Senior Assessor RBAC boundaries:
+   * Can access Candidates and Users, but not Browse Items or Audit Log
+   */
+  async verifySeniorAssessorNavigation(): Promise<void> {
+    await this.verifyLinkVisible(/^Candidates$/i);
+    await this.verifyLinkVisible(/^Users$/i);
+
+    // Blocked from Browse Items and Audit Log
+    await this.verifyLinkNotVisible(/Browse Items/i);
+    await this.verifyLinkNotVisible(/Audit Log/i);
+  }
+
+  /**
    * Verifies candidate portal privacy invariant:
    * The rendered candidate view must NEVER expose internal raw scores, CES values,
    * or internal flag codes (e.g. "CES", "CRITICAL_FLAG", "FLAG_RAISED", "raw_score").

@@ -215,3 +215,8 @@ As Mediant Labs expands coverage to complex enterprise platforms (such as Prism 
   - Updated `LoginSelectors` interface in `core/helpers/login.ts` to make `loginButton` optional and add `submitButton?: string`.
   - Added generic fallback locator `selectors.loginButton || selectors.submitButton || 'button[type="submit"]'` in `login()`.
   - Fixed `docs/new-app-guide.md` Page Object example to pass `{ username: creds.username, password: creds.password, otp: creds.otp }` directly into `this.login()`.
+
+### 7.6 Known Staging RBAC Discrepancies (Findings Note)
+- **Item Health (`/dashboard/item-health`):** On Prism staging, the Item Health reliability analytics dashboard is accessible to `admin`, `lead`, `seniorAssessor`, and `assessor` roles, but is excluded from `itemBankManager` navigation (which is constrained to `/dashboard/items`, `/dashboard/portfolio`, and `/dashboard/content-review`). Tests must respect this boundary and assert Item Health accessibility only on eligible reviewer/lead roles.
+- **Data-Rights Queue (`/dashboard/data-rights`):** On Prism staging, the Data-Rights Queue and Audit Log compliance ledgers are strictly restricted to the `admin` identity (`qa-admin@example.com`). `lead` accounts (`qa-lead@example.com`) are intentionally excluded from `/dashboard/data-rights` and `/dashboard/audit-log`. Test suites must not assert Lead access to these compliance ledgers.
+

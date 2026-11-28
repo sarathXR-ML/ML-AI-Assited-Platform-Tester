@@ -17,6 +17,7 @@
     "demo:week1": "ts-node scripts/generate-demo.ts",
     "demo:week2": "ts-node scripts/demo-week2.ts",
     "load:addie": "ts-node core/load-testing/run-k6.ts --app addie-arcade",
+    "load:prism": "ts-node core/load-testing/run-k6.ts --app prism",
     "load:verify": "ts-node core/load-testing/run-k6.ts --verify"
   },
   "repository": {

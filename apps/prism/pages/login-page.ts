@@ -79,17 +79,8 @@ export class PrismLoginPage extends BasePage {
       } : undefined
     );
 
-    // If trustDevice is specified and checkbox is present before submit
-    if (options?.trustDevice && sel.trustDeviceCheckbox) {
-      try {
-        const checkbox = this.page.locator(sel.trustDeviceCheckbox);
-        if (await checkbox.isVisible({ timeout: 1000 })) {
-          await checkbox.check();
-        }
-      } catch {
-        // Checkbox step skipped or not present
-      }
-    }
+    // Wait for authenticated redirect away from /login
+    await this.page.waitForURL((url) => !url.pathname.endsWith('/login'), { timeout: 10000 });
   }
 
   /**
